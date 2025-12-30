@@ -2,16 +2,39 @@
 
 import os
 import re
-import mysql.connector as mysql
+try:
+    import mysql.connector as mysql
+except ImportError:
+    import MySQLdb
+    # MySQLdb hat eine etwas andere API
+    import MySQLdb as mysql_module
+    
+    class MySQLWrapper:
+        @staticmethod
+        def connect(**kwargs):
+            # MySQLdb nutzt 'db' statt 'database'
+            if 'database' in kwargs:
+                kwargs['db'] = kwargs.pop('database')
+            return mysql_module.connect(**kwargs)
+    
+    mysql = MySQLWrapper()
+
 from mutagen.mp3 import MP3
 
-con = mysql.connect(user="root", password="", host="localhost", database="slotify")
+con = mysql.connect(
+    user=os.getenv("DB_USER", "root"),
+    password=os.getenv("DB_PASSWORD", "root"),  # ← Angepasst auf dein docker-compose
+    host=os.getenv("DB_HOST", "127.0.0.1"),
+    database=os.getenv("DB_NAME", "slotify"),
+    ssl_disabled=True  # ← SSL deaktivieren (fix für Python 3.12)
+)
+
 cursor = con.cursor()
 
 img_extensions = [".jpg", ".png", ".JPG", "jpeg", "JPEG", ".gif"]
 audio_extensions = [".mp3", ".MP3"]
 
-path = "/opt/lampp/htdocs/ebweb/WebDev/slotify/Music"
+path = "/home/erik/Music"
 
 g, art, alb, track_nr = 1, 1, 1, 1
 genre_list = []
